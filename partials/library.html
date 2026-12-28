@@ -1,0 +1,18 @@
+<!-- Game library: src/library.ts fills in one page of games at a time -->
+<section class="main-panel">
+  <div class="library-header-bar">
+    <h2 id="library-title">Games Library</h2>
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" id="search-input" placeholder="Search library..." aria-label="Search library">
+    </div>
+  </div>
+
+  <div class="games-grid" id="games-container"></div>
+
+  <nav class="pagination" id="pagination" aria-label="Game pages">
+    <button class="page-btn" id="prev-page" type="button">Previous</button>
+    <span id="page-status" aria-live="polite"></span>
+    <button class="page-btn" id="next-page" type="button">Next</button>
+  </nav>
+</section>

@@ -21,6 +21,20 @@
   --glow-shadow-gold: 0 0 20px rgba(250, 204, 21, 0.35);
 }
 
+/* Accent color of the current system page */
+body {
+  --system-accent: var(--color-gold);
+}
+body[data-system="snes"] {
+  --system-accent: var(--color-blue);
+}
+body[data-system="gba"] {
+  --system-accent: var(--color-green);
+}
+body[data-system="neogeo"] {
+  --system-accent: var(--color-red);
+}
+
 /* Reset and Base Styles */
 * {
   box-sizing: border-box;
@@ -110,6 +124,7 @@ body {
   align-items: center;
   gap: 0.8rem;
   margin-bottom: 0.3rem;
+  text-decoration: none;
 }
 
 .logo-icon {
@@ -150,7 +165,16 @@ body {
 
 @media (max-width: 900px) {
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Systems first, then the games, then the controller map */
+  .side-panel {
+    display: contents;
+  }
+
+  .controls-card {
+    order: 1;
   }
 }
 
@@ -196,6 +220,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 1px;
   cursor: pointer;
+  text-decoration: none;
   transition: var(--transition-smooth);
   width: 100%;
 }
@@ -212,35 +237,35 @@ body {
 }
 
 /* Active styles */
-.system-btn[data-system="n64"].active {
+body[data-system="n64"] .system-btn[data-system="n64"] {
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.15) 0%, rgba(239, 68, 68, 0.05) 100%);
   border-color: var(--color-gold);
   color: var(--color-gold);
   box-shadow: 0 0 15px rgba(250, 204, 21, 0.15);
 }
 
-.system-btn[data-system="snes"].active {
+body[data-system="snes"] .system-btn[data-system="snes"] {
   background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%);
   border-color: var(--color-blue);
   color: var(--color-blue);
   box-shadow: 0 0 15px rgba(37, 99, 235, 0.15);
 }
 
-.system-btn[data-system="gba"].active {
+body[data-system="gba"] .system-btn[data-system="gba"] {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(250, 204, 21, 0.05) 100%);
   border-color: var(--color-green);
   color: var(--color-green);
   box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);
 }
 
-.system-btn[data-system="neogeo"].active {
+body[data-system="neogeo"] .system-btn[data-system="neogeo"] {
   background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(250, 204, 21, 0.05) 100%);
   border-color: var(--color-red);
   color: var(--color-red);
   box-shadow: 0 0 15px rgba(239, 68, 68, 0.15);
 }
 
-.system-btn.active i {
+.system-btn[aria-current] i {
   transform: scale(1.1);
 }
 
@@ -379,7 +404,7 @@ kbd {
   font-size: 1.3rem;
   font-weight: 700;
   letter-spacing: 1px;
-  border-left: 3px solid var(--color-gold);
+  border-left: 3px solid var(--system-accent);
   padding-left: 0.75rem;
 }
 
@@ -419,8 +444,80 @@ kbd {
 /* Games Grid */
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .games-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.pagination[hidden] {
+  display: none;
+}
+
+.page-btn {
+  min-width: 110px;
+  min-height: 44px;
+  padding: 0.6rem 1.25rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  color: white;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: var(--system-accent);
+  color: var(--system-accent);
+}
+
+.page-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Home page: pick a system */
+.home {
+  width: 100%;
+  max-width: 720px;
+  margin: 2rem auto;
+}
+
+.home h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  letter-spacing: 1px;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.home .system-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.home .system-btn {
+  padding: 2rem 1.5rem;
+  background: var(--card-bg);
 }
 
 /* Game Card */
@@ -431,9 +528,6 @@ kbd {
   overflow: hidden;
   height: 380px;
   cursor: pointer;
-  /* Skip layout and paint for cards outside the viewport */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 380px;
 }
 
 .game-card:hover {
