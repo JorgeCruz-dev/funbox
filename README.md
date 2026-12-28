@@ -42,7 +42,7 @@ Use the system selector on the landing page to switch between the Nintendo 64, S
 
 > The King of Fighters 2002 is disabled for now: its romset (124 MB) is over GitHub's 100 MB file limit.
 
-ROMs live in `public/games/` and covers in `public/covers/`, both using matching short names (e.g. `games/oot.z64.gz` ↔ `covers/oot.jpg`).
+ROMs live in `public/games/` and covers in `public/covers/`, both using matching short names (e.g. `games/oot.z64.gz` ↔ `covers/oot.webp`).
 
 ---
 
@@ -93,6 +93,8 @@ N64 C-Buttons are remapped to keep inputs natural on physical keyboards:
 
 - **Gzipped ROMs:** cartridge ROMs (`.z64`, `.sfc`, `.gba`) are stored as `.gz` so GitHub Pages serves them smaller. The browser decompresses them with the native `DecompressionStream` API. Neo Geo `.zip` romsets are left as-is, since the FBNeo core needs them that way.
 - **Prefetching:** the EmulatorJS loader and the selected system's core are prefetched when you pick a system, and a game's ROM starts downloading after the pointer rests on its card for a moment, so clicking it picks up where the prefetch left off.
+
+- **Light dashboard:** covers are WebP, at most 640 px wide, and load lazily. The background glow is static, cards don't use `backdrop-filter`, and the dashboard isn't painted while a game is open.
 
 ### Adding a New ROM
 

@@ -22,7 +22,7 @@ export const N64_GAMES: Game[] = [
     year: 1998,
     genre: 'Action-Adventure',
     romUrl: 'games/oot.z64.gz',
-    coverImage: 'covers/oot.jpg',
+    coverImage: 'covers/oot.webp',
     description: 'An epic fantasy masterpiece. Journey through time, traverse sprawling Hyrule landscape, and solve ancient temples to stop Ganondorf.',
     gradientClass: 'cover-gradient-1',
     icon: 'fa-shield-halved',
@@ -35,7 +35,7 @@ export const N64_GAMES: Game[] = [
     year: 1997,
     genre: 'First-Person Shooter',
     romUrl: 'games/ge007.z64.gz',
-    coverImage: 'covers/ge007.jpg',
+    coverImage: 'covers/ge007.webp',
     description: 'The legendary first-person shooter that revolutionized console multiplayer. Play as James Bond, navigate through action-packed missions, and engage in split-screen multiplayer matches.',
     gradientClass: 'cover-gradient-1',
     icon: 'fa-user-secret',
@@ -48,7 +48,7 @@ export const N64_GAMES: Game[] = [
     year: 1996,
     genre: 'Kart Racing',
     romUrl: 'games/mk64.z64.gz',
-    coverImage: 'covers/mk64.jpg',
+    coverImage: 'covers/mk64.webp',
     description: 'Race past competitor players using special items to cross the finish line in a series of colorful tracks like Rainbow Road.',
     gradientClass: 'cover-gradient-3',
     icon: 'fa-flag-checkered',
@@ -237,7 +237,7 @@ export const N64_GAMES: Game[] = [
     description: "An adventure-style racing game. Drive cars, planes, and hovercrafts to defeat the intergalactic sorcerer Wizpig and save Timber's island.",
     gradientClass: 'cover-gradient-4',
     icon: 'fa-car',
-    coverImage: 'covers/diddy-kong-racing.jpg',
+    coverImage: 'covers/diddy-kong-racing.webp',
     system: 'n64'
   },
   {
@@ -250,7 +250,7 @@ export const N64_GAMES: Game[] = [
     description: 'Interact with quirky characters, solve puzzles, and engage in crude humor in this mature, action-packed story of a red squirrel named Conker.',
     gradientClass: 'cover-gradient-3',
     icon: 'fa-paw',
-    coverImage: 'covers/Conkers-bad-fur-day.jpg',
+    coverImage: 'covers/Conkers-bad-fur-day.webp',
     system: 'n64'
   },
   {

@@ -6,7 +6,7 @@
   /* Modern HSL Cyber-Neon Palette tailored to N64 (Gold & Red) */
   --bg-primary: #05060f;
   --bg-secondary: #0a0b1c;
-  --card-bg: rgba(14, 16, 36, 0.65);
+  --card-bg: rgba(14, 16, 36, 0.8);
   --card-border: rgba(255, 255, 255, 0.06);
   --card-border-glow: rgba(250, 204, 21, 0.25);
   
@@ -36,7 +36,9 @@ body {
   min-height: 100vh;
 }
 
-/* Ambient Background Glow Effect */
+/* Ambient Background Glow Effect.
+   Static gradients on purpose: animating large blurred layers kept a CPU core
+   and the GPU busy all the time, even behind a running game. */
 .glow-bg {
   position: fixed;
   top: 0;
@@ -51,31 +53,23 @@ body {
 .glow-circle {
   position: absolute;
   border-radius: 50%;
-  filter: blur(150px);
   opacity: 0.18;
-  animation: floatGlow 15s infinite alternate ease-in-out;
 }
 
 .glow-circle.primary-glow {
-  width: 600px;
-  height: 600px;
+  width: 900px;
+  height: 900px;
   background: radial-gradient(circle, var(--color-gold) 0%, rgba(250, 204, 21, 0) 70%);
-  top: -200px;
-  left: -100px;
+  top: -350px;
+  left: -250px;
 }
 
 .glow-circle.secondary-glow {
-  width: 700px;
-  height: 700px;
+  width: 1000px;
+  height: 1000px;
   background: radial-gradient(circle, var(--color-red) 0%, rgba(239, 68, 68, 0) 70%);
-  bottom: -200px;
-  right: -100px;
-  animation-delay: -5s;
-}
-
-@keyframes floatGlow {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(50px, 80px) scale(1.15); }
+  bottom: -350px;
+  right: -250px;
 }
 
 /* Scrollbars */
@@ -163,8 +157,6 @@ body {
 /* Glassmorphism Card Style */
 .glass-card {
   background: var(--card-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--card-border);
   border-radius: 16px;
   transition: var(--transition-smooth);
@@ -439,6 +431,9 @@ kbd {
   overflow: hidden;
   height: 380px;
   cursor: pointer;
+  /* Skip layout and paint for cards outside the viewport */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
 }
 
 .game-card:hover {
@@ -617,6 +612,13 @@ kbd {
   text-decoration: underline;
 }
 
+/* Don't paint the dashboard while a game covers it. visibility (not display)
+   keeps the scroll position for when the game is closed. */
+body.emulator-open .glow-bg,
+body.emulator-open .app-container {
+  visibility: hidden;
+}
+
 /* Emulator Fullscreen Overlay Modal */
 .emulator-overlay {
   position: fixed;
@@ -653,15 +655,9 @@ kbd {
   letter-spacing: 1px;
 }
 
-.spin-disc {
+.disc-icon {
   font-size: 1.3rem;
   color: var(--color-gold);
-  animation: spin 3s infinite linear;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 
 .close-modal-btn {
@@ -692,8 +688,6 @@ kbd {
   height: 100vh;
   z-index: 500;
   background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
   align-items: center;
