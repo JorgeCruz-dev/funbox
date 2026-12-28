@@ -101,7 +101,6 @@ function renderGamesGrid(filterText = '') {
     }
   }
 
-  container.innerHTML = '';
   const query = filterText.toLowerCase().trim();
 
   // First filter by selected platform
@@ -124,64 +123,80 @@ function renderGamesGrid(filterText = '') {
     return;
   }
 
-  filtered.forEach(game => {
-    const isPlayable = !!game.romUrl;
-    const isOnline = isPlayable && game.romUrl.includes("https");
-    
-    const card = document.createElement('div');
-    card.className = `glass-card game-card`;
-    card.innerHTML = `
-      <div class="game-cover-wrapper ${game.gradientClass}">
-        ${game.coverImage 
-          ? `<img src="${game.coverImage}" class="game-cover-art" alt="${game.title}" />`
-          : `<i class="fa-solid ${game.icon} game-cover-placeholder"></i>`
-        }
-        <div class="game-status-indicator">
-          ${isOnline 
-            ? '<span class="status-badge success"><i class="fa-solid fa-cloud"></i> Online Stream</span>'
-            : '<span class="status-badge warning"><i class="fa-solid fa-hard-drive"></i> Stored locally</span>'
-          }
-        </div>
-        <div class="play-hover-overlay">
-          <div class="play-hover-btn">
-            <i class="fa-solid ${isPlayable ? 'fa-play' : 'fa-gear'}"></i>
-          </div>
-        </div>
-      </div>
-      <div class="game-info-box">
-        <span class="game-genre-tag">${game.genre}</span>
-        <h3 class="game-title" title="${game.title}">${game.title}</h3>
-        <p class="game-publisher">${game.publisher}</p>
-        <div class="game-meta-row">
-          <span><i class="fa-solid fa-calendar"></i> ${game.year}</span>
-          <span><i class="fa-solid fa-globe"></i> NTSC-U</span>
-        </div>
-      </div>
-    `;
+  container.replaceChildren(...filtered.map(getGameCard));
+}
 
-    // Hovering a card for a moment starts its ROM download, so most of it is
-    // done by the time the user clicks. Mouse only: on touch, the tap follows
-    // immediately and the prefetch would gain nothing.
-    if (isPlayable && isManagedRom(game.system, game.romUrl)) {
-      card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse' || !canPrefetch()) return;
-        window.clearTimeout(hoverPrefetchTimer);
-        hoverPrefetchTimer = window.setTimeout(() => getRomDownload(game.romUrl), HOVER_PREFETCH_DELAY_MS);
-      });
-      card.addEventListener('pointerleave', () => window.clearTimeout(hoverPrefetchTimer));
-    }
+// Each card is built once and then reused, so searching and switching systems
+// only moves existing nodes instead of re-parsing HTML and reloading covers.
+// Keyed by the game object, not game.id: ids repeat across systems (e.g. "doom").
+const gameCards = new Map<Game, HTMLElement>();
 
-    card.addEventListener('click', () => {
-      window.clearTimeout(hoverPrefetchTimer);
-      if (isPlayable) {
-        launchGame(game.romUrl, game.title);
-      } else {
-        openSetupModal(game);
+function getGameCard(game: Game): HTMLElement {
+  let card = gameCards.get(game);
+  if (!card) {
+    card = createGameCard(game);
+    gameCards.set(game, card);
+  }
+  return card;
+}
+
+function createGameCard(game: Game): HTMLElement {
+  const isPlayable = !!game.romUrl;
+  const isOnline = isPlayable && game.romUrl.includes("https");
+  
+  const card = document.createElement('div');
+  card.className = `glass-card game-card`;
+  card.innerHTML = `
+    <div class="game-cover-wrapper ${game.gradientClass}">
+      ${game.coverImage 
+        ? `<img src="${game.coverImage}" class="game-cover-art" alt="${game.title}" loading="lazy" decoding="async" />`
+        : `<i class="fa-solid ${game.icon} game-cover-placeholder"></i>`
       }
-    });
+      <div class="game-status-indicator">
+        ${isOnline 
+          ? '<span class="status-badge success"><i class="fa-solid fa-cloud"></i> Online Stream</span>'
+          : '<span class="status-badge warning"><i class="fa-solid fa-hard-drive"></i> Stored locally</span>'
+        }
+      </div>
+      <div class="play-hover-overlay">
+        <div class="play-hover-btn">
+          <i class="fa-solid ${isPlayable ? 'fa-play' : 'fa-gear'}"></i>
+        </div>
+      </div>
+    </div>
+    <div class="game-info-box">
+      <span class="game-genre-tag">${game.genre}</span>
+      <h3 class="game-title" title="${game.title}">${game.title}</h3>
+      <p class="game-publisher">${game.publisher}</p>
+      <div class="game-meta-row">
+        <span><i class="fa-solid fa-calendar"></i> ${game.year}</span>
+        <span><i class="fa-solid fa-globe"></i> NTSC-U</span>
+      </div>
+    </div>
+  `;
 
-    container.appendChild(card);
+  // Hovering a card for a moment starts its ROM download, so most of it is
+  // done by the time the user clicks. Mouse only: on touch, the tap follows
+  // immediately and the prefetch would gain nothing.
+  if (isPlayable && isManagedRom(game.system, game.romUrl)) {
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !canPrefetch()) return;
+      window.clearTimeout(hoverPrefetchTimer);
+      hoverPrefetchTimer = window.setTimeout(() => getRomDownload(game.romUrl), HOVER_PREFETCH_DELAY_MS);
+    });
+    card.addEventListener('pointerleave', () => window.clearTimeout(hoverPrefetchTimer));
+  }
+
+  card.addEventListener('click', () => {
+    window.clearTimeout(hoverPrefetchTimer);
+    if (isPlayable) {
+      launchGame(game.romUrl, game.title);
+    } else {
+      openSetupModal(game);
+    }
   });
+
+  return card;
 }
 
 async function fetchWithProgress(
@@ -383,6 +398,7 @@ async function launchGame(gameUrl: string, gameTitle: string) {
 
   modal.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  document.body.classList.add('emulator-open');
 
   // Start fetching the EmulatorJS core alongside the ROM download.
   prefetchEmulatorFiles(core);
@@ -478,6 +494,7 @@ function closeEmulator() {
   iframe.src = 'about:blank';
   modal.style.display = 'none';
   document.body.style.overflow = 'auto';
+  document.body.classList.remove('emulator-open');
 
   if (loader) {
     loader.style.display = 'none';
@@ -555,7 +572,7 @@ function setupEventListeners() {
     }
 
     updateControlsGuide();
-    renderGamesGrid();
+    renderGamesGrid((document.getElementById('search-input') as HTMLInputElement | null)?.value);
     prefetchEmulatorFiles(system);
   };
 
