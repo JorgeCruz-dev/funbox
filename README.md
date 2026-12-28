@@ -27,7 +27,7 @@ http://localhost:5173
 ```
 
 ### Step 4: Choose a System and Play
-Use the system selector on the landing page to switch between the Nintendo 64, Super Nintendo, Game Boy Advance, and Neo Geo libraries.
+Pick a system on the home page. Each one has its own page (`n64.html`, `snes.html`, `gba.html`, `neogeo.html`) that shows 3 games at a time.
 
 ---
 
@@ -92,9 +92,15 @@ N64 C-Buttons are remapped to keep inputs natural on physical keyboards:
 ## ⚡ Loading Performance
 
 - **Gzipped ROMs:** cartridge ROMs (`.z64`, `.sfc`, `.gba`) are stored as `.gz` so GitHub Pages serves them smaller. The browser decompresses them with the native `DecompressionStream` API. Neo Geo `.zip` romsets are left as-is, since the FBNeo core needs them that way.
-- **Prefetching:** the EmulatorJS loader and the selected system's core are prefetched when you pick a system, and a game's ROM starts downloading after the pointer rests on its card for a moment, so clicking it picks up where the prefetch left off.
+- **Loading on demand:** the EmulatorJS loader and the system's core are prefetched when you open its page. A game's ROM is downloaded only when you click it, and isn't kept in memory by the page once the game has started.
 
-- **Light dashboard:** covers are WebP, at most 640 px wide, and load lazily. The background glow is static, cards don't use `backdrop-filter`, and the dashboard isn't painted while a game is open.
+- **Light dashboard:** covers are WebP, at most 640 px wide. A system page loads only its own catalog, and only the 3 covers on screen. The background glow is static, cards don't use `backdrop-filter`, and the dashboard isn't painted while a game is open.
+
+### Page Structure
+
+- `index.html` is the home page, and each system has its own HTML file next to it.
+- Shared markup lives in `partials/`. Vite inserts it wherever a page has `<!-- include: name -->`.
+- `src/pages/<system>.ts` passes that system's catalog to `src/library.ts`, which handles search, pagination and the player. Change `GAMES_PER_PAGE` there to show more games at once.
 
 ### Adding a New ROM
 

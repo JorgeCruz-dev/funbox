@@ -1,0 +1,53 @@
+<!-- Fullscreen Emulator Player Modal Overlay -->
+<div class="emulator-overlay" id="emulator-modal" style="display: none;">
+  <div class="emulator-modal-header">
+    <div class="modal-game-info">
+      <i class="fa-solid fa-compact-disc disc-icon"></i>
+      <h3 id="modal-game-title">Loading Game...</h3>
+    </div>
+    <button class="btn btn-danger close-modal-btn" id="close-emulator-btn">
+      <i class="fa-solid fa-power-off"></i> Exit Game
+    </button>
+  </div>
+  <div class="emulator-container-wrapper">
+    <div id="emulator-loader" class="download-loader" style="display: none;">
+      <div class="spinner"></div>
+      <div class="loader-text">Downloading Game</div>
+      <div class="loader-subtext" id="emulator-loader-progress">Preparing ROM files...</div>
+    </div>
+    <iframe id="emulator-iframe" src="about:blank" allow="autoplay; gamepad" frameborder="0"></iframe>
+  </div>
+</div>
+
+<!-- Game Details Modal (for unconfigured games) -->
+<div class="modal-backdrop" id="details-modal" style="display: none;">
+  <div class="glass-card modal-card">
+    <button class="modal-close-btn" id="close-details-btn"><i class="fa-solid fa-xmark"></i></button>
+    <div class="modal-body-content">
+      <div class="modal-game-hero" id="modal-hero-bg">
+        <div class="modal-hero-overlay"></div>
+        <div class="modal-hero-details">
+          <span class="game-meta-tag" id="detail-game-year">1997</span>
+          <h2 id="detail-game-title">GoldenEye 007</h2>
+          <p id="detail-game-publisher">Nintendo</p>
+        </div>
+      </div>
+      
+      <div class="modal-game-description">
+        <h3>About the Game</h3>
+        <p id="detail-game-desc">Description text...</p>
+      </div>
+
+      <div class="modal-setup-instructions">
+        <h3>How to Play</h3>
+        <div class="instruction-box">
+          <div class="step">
+            <span class="step-num">Instructions</span>
+            <p>Place your game file in the server directory:<br>
+            <p style="margin-top: 0.5rem; color: var(--color-warning);">Once placed, reload the page to play!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

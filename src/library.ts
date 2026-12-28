@@ -1,117 +1,58 @@
-// 🎮 Funbox Retro Main Logic (N64, SNES, GBA & NEOGEO) 🎮
-import { GBA_GAMES, N64_GAMES, SNES_GAMES, NEOGEO_GAMES } from "./emulators/emulators"
-import { Game } from './emulators/types';
+// Game library page shared by every system. Each page in src/pages/ passes in
+// only its own catalog, so a system never loads the games of the others.
+import type { Game } from './emulators/types';
 
-type SystemId = 'n64' | 'snes' | 'gba' | 'neogeo';
+type SystemId = Game['system'];
 
-// 2. Focused Games Catalog (Matching user ROM filenames)
-const FEATURED_GAMES: Game[] = [...N64_GAMES, ...SNES_GAMES, ...GBA_GAMES, ...NEOGEO_GAMES];
-// 3. Global State
-let currentSystem: SystemId = 'n64';
-let currentBlobUrl: string | null = null;
-
-// 4. Main Initialization
-document.addEventListener('DOMContentLoaded', async () => {
-  setupEventListeners();
-  renderGamesGrid();
-  prefetchEmulatorFiles(currentSystem);
-});
-
-// Update Controls Guide Card Content Dynamically
-function updateControlsGuide() {
-  const title = document.getElementById('controls-title');
-  const body = document.getElementById('controls-body');
-  if (!title || !body) return;
-
-  if (currentSystem === 'n64') {
-    title.textContent = 'N64 Controller Map';
-    body.innerHTML = `
-      <div class="control-grid">
-        <div class="control-row"><span>Analog Stick</span><kbd><i class="fa-solid fa-arrows-up-down-left-right"></i> Arrows</kbd></div>
-        <div class="control-row"><span>Start Button</span><kbd>Enter</kbd></div>
-        <div class="control-row"><span>Button A</span><kbd>Z</kbd></div>
-        <div class="control-row"><span>Button B</span><kbd>X</kbd></div>
-        <div class="control-row"><span>Z Trigger</span><kbd>Shift</kbd></div>
-        <div class="control-row"><span>C-Buttons</span><kbd>W, A, S, D</kbd></div>
-        <div class="control-row"><span>L / R Shoulder</span><kbd>Q / E</kbd></div>
-      </div>
-      <p class="controllers-tip"><i class="fa-solid fa-circle-info"></i> Plug in any standard USB/Bluetooth controller (PS5, Xbox, Switch) and it will map automatically!</p>
-    `;
-  } else if (currentSystem === 'gba') {
-    title.textContent = 'GBA Controller Map';
-    body.innerHTML = `
-      <div class="control-grid">
-        <div class="control-row"><span>D-Pad</span><kbd><i class="fa-solid fa-arrows-up-down-left-right"></i> Arrows</kbd></div>
-        <div class="control-row"><span>Start Button</span><kbd>Enter</kbd></div>
-        <div class="control-row"><span>Select Button</span><kbd>Shift</kbd></div>
-        <div class="control-row"><span>Button A</span><kbd>X</kbd></div>
-        <div class="control-row"><span>Button B</span><kbd>Z</kbd></div>
-        <div class="control-row"><span>L / R Shoulder</span><kbd>Q / E</kbd></div>
-      </div>
-      <p class="controllers-tip"><i class="fa-solid fa-circle-info"></i> Plug in any standard USB/Bluetooth controller (PS5, Xbox, Switch) and it will map automatically!</p>
-    `;
-  } else if (currentSystem === 'neogeo') {
-    title.textContent = 'NEO GEO Controller Map';
-    body.innerHTML = `
-      <div class="control-grid">
-        <div class="control-row"><span>Joystick</span><kbd><i class="fa-solid fa-arrows-up-down-left-right"></i> Arrows</kbd></div>
-        <div class="control-row"><span>Start Button</span><kbd>Enter</kbd></div>
-        <div class="control-row"><span>Select / Coin</span><kbd>Shift</kbd></div>
-        <div class="control-row"><span>Button A</span><kbd>Z</kbd></div>
-        <div class="control-row"><span>Button B</span><kbd>X</kbd></div>
-        <div class="control-row"><span>Button C</span><kbd>C</kbd></div>
-        <div class="control-row"><span>Button D</span><kbd>V</kbd></div>
-      </div>
-      <p class="controllers-tip"><i class="fa-solid fa-circle-info"></i> Plug in any standard USB/Bluetooth controller (PS5, Xbox, Switch) and it will map automatically! Neo Geo's 4 face buttons (A B C D) sit on the right pad.</p>
-    `;
-  } else {
-    title.textContent = 'SNES Controller Map';
-    body.innerHTML = `
-      <div class="control-grid">
-        <div class="control-row"><span>D-Pad</span><kbd><i class="fa-solid fa-arrows-up-down-left-right"></i> Arrows</kbd></div>
-        <div class="control-row"><span>Start Button</span><kbd>Enter</kbd></div>
-        <div class="control-row"><span>Select Button</span><kbd>Shift</kbd></div>
-        <div class="control-row"><span>Button A</span><kbd>X</kbd></div>
-        <div class="control-row"><span>Button B</span><kbd>Z</kbd></div>
-        <div class="control-row"><span>Button X</span><kbd>S</kbd></div>
-        <div class="control-row"><span>Button Y</span><kbd>A</kbd></div>
-        <div class="control-row"><span>L / R Shoulder</span><kbd>Q / E</kbd></div>
-      </div>
-      <p class="controllers-tip"><i class="fa-solid fa-circle-info"></i> Plug in any standard USB/Bluetooth controller (PS5, Xbox, Switch) and it will map automatically!</p>
-    `;
-  }
+export interface SystemPage {
+  id: SystemId;
+  libraryTitle: string;
+  // Core file name on the EmulatorJS CDN, used to prefetch it.
+  ejsCoreName: string;
+  games: Game[];
 }
 
-// Render library grid with filter & search
-function renderGamesGrid(filterText = '') {
+const GAMES_PER_PAGE = 3;
+
+let system: SystemPage;
+let currentPage = 1;
+let searchText = '';
+let currentBlobUrl: string | null = null;
+
+// Module scripts run after the HTML is parsed, so the elements already exist.
+export function startLibrary(page: SystemPage) {
+  system = page;
+
+  // The page number and search live in the URL, so reload and back keep them.
+  const params = new URLSearchParams(window.location.search);
+  currentPage = Number.parseInt(params.get('page') ?? '', 10) || 1;
+  searchText = params.get('q') ?? '';
+
+  const title = document.getElementById('library-title');
+  if (title) title.textContent = page.libraryTitle;
+  const search = document.getElementById('search-input') as HTMLInputElement | null;
+  if (search) search.value = searchText;
+  document.querySelector(`.system-btn[data-system="${page.id}"]`)?.setAttribute('aria-current', 'page');
+
+  setupEventListeners();
+  renderGamesPage();
+  prefetchEmulatorFiles();
+}
+
+// Renders only the current page of games. Cards of other pages are not kept in
+// the DOM, so their covers are neither downloaded nor held in memory.
+function renderGamesPage() {
   const container = document.getElementById('games-container');
-  const libraryTitle = document.getElementById('library-title');
   if (!container) return;
-  
-  // Update section title
-  if (libraryTitle) {
-    if (currentSystem === 'n64') {
-      libraryTitle.textContent = 'N64 Games Library';
-    } else if (currentSystem === 'gba') {
-      libraryTitle.textContent = 'GBA Games Library';
-    } else if (currentSystem === 'neogeo') {
-      libraryTitle.textContent = 'NEO GEO Games Library';
-    } else {
-      libraryTitle.textContent = 'SNES Games Library';
-    }
-  }
 
-  const query = filterText.toLowerCase().trim();
+  const query = searchText.toLowerCase().trim();
+  const filtered = system.games.filter(game =>
+    [game.title, game.publisher, game.genre].some(text => text.toLowerCase().includes(query))
+  );
 
-  // First filter by selected platform
-  const systemGames = FEATURED_GAMES.filter(game => game.system === currentSystem);
-
-  // Then filter by search query
-  const filtered = systemGames.filter(game => {
-    return game.title.toLowerCase().includes(query) || 
-           game.publisher.toLowerCase().includes(query) || 
-           game.genre.toLowerCase().includes(query);
-  });
+  const pageCount = Math.max(1, Math.ceil(filtered.length / GAMES_PER_PAGE));
+  currentPage = Math.min(Math.max(currentPage, 1), pageCount);
+  updatePagination(pageCount);
 
   if (filtered.length === 0) {
     container.innerHTML = `
@@ -123,21 +64,26 @@ function renderGamesGrid(filterText = '') {
     return;
   }
 
-  container.replaceChildren(...filtered.map(getGameCard));
+  const start = (currentPage - 1) * GAMES_PER_PAGE;
+  container.replaceChildren(...filtered.slice(start, start + GAMES_PER_PAGE).map(createGameCard));
 }
 
-// Each card is built once and then reused, so searching and switching systems
-// only moves existing nodes instead of re-parsing HTML and reloading covers.
-// Keyed by the game object, not game.id: ids repeat across systems (e.g. "doom").
-const gameCards = new Map<Game, HTMLElement>();
+function updatePagination(pageCount: number) {
+  const nav = document.getElementById('pagination');
+  const status = document.getElementById('page-status');
+  const prev = document.getElementById('prev-page') as HTMLButtonElement | null;
+  const next = document.getElementById('next-page') as HTMLButtonElement | null;
+  if (nav) nav.hidden = pageCount === 1;
+  if (status) status.textContent = `Page ${currentPage} of ${pageCount}`;
+  if (prev) prev.disabled = currentPage === 1;
+  if (next) next.disabled = currentPage === pageCount;
 
-function getGameCard(game: Game): HTMLElement {
-  let card = gameCards.get(game);
-  if (!card) {
-    card = createGameCard(game);
-    gameCards.set(game, card);
-  }
-  return card;
+  const url = new URL(window.location.href);
+  if (currentPage > 1) url.searchParams.set('page', String(currentPage));
+  else url.searchParams.delete('page');
+  if (searchText) url.searchParams.set('q', searchText);
+  else url.searchParams.delete('q');
+  window.history.replaceState(null, '', url);
 }
 
 function createGameCard(game: Game): HTMLElement {
@@ -149,7 +95,7 @@ function createGameCard(game: Game): HTMLElement {
   card.innerHTML = `
     <div class="game-cover-wrapper ${game.gradientClass}">
       ${game.coverImage 
-        ? `<img src="${game.coverImage}" class="game-cover-art" alt="${game.title}" loading="lazy" decoding="async" />`
+        ? `<img src="${game.coverImage}" class="game-cover-art" alt="${game.title}" decoding="async" />`
         : `<i class="fa-solid ${game.icon} game-cover-placeholder"></i>`
       }
       <div class="game-status-indicator">
@@ -175,20 +121,7 @@ function createGameCard(game: Game): HTMLElement {
     </div>
   `;
 
-  // Hovering a card for a moment starts its ROM download, so most of it is
-  // done by the time the user clicks. Mouse only: on touch, the tap follows
-  // immediately and the prefetch would gain nothing.
-  if (isPlayable && isManagedRom(game.system, game.romUrl)) {
-    card.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse' || !canPrefetch()) return;
-      window.clearTimeout(hoverPrefetchTimer);
-      hoverPrefetchTimer = window.setTimeout(() => getRomDownload(game.romUrl), HOVER_PREFETCH_DELAY_MS);
-    });
-    card.addEventListener('pointerleave', () => window.clearTimeout(hoverPrefetchTimer));
-  }
-
   card.addEventListener('click', () => {
-    window.clearTimeout(hoverPrefetchTimer);
     if (isPlayable) {
       launchGame(game.romUrl, game.title);
     } else {
@@ -237,69 +170,21 @@ async function fetchWithProgress(
   return allChunks.buffer;
 }
 
-// --- ROM download manager -------------------------------------------------
-// One ROM download at a time, shared by hover-prefetch and launchGame, so a
-// click on a game that is already prefetching picks up where it left off.
-// The last finished download stays in memory so reopening a game is instant.
-interface RomDownload {
-  url: string;
-  controller: AbortController;
-  promise: Promise<ArrayBuffer>;
-  loaded: number;
-  total: number;
-  done: boolean;
-  onProgress: ((loaded: number, total: number) => void) | null;
-}
-
-let romDownload: RomDownload | null = null;
-// How long the pointer must rest on a game card before its ROM is prefetched;
-// keeps casual mouse movement across the grid from starting downloads.
-const HOVER_PREFETCH_DELAY_MS = 400;
-let hoverPrefetchTimer: number | undefined;
+// A ROM is downloaded only when its game is clicked. The controller cancels that
+// download if the game is closed or another one is launched.
+let romAbort: AbortController | null = null;
 // Bumped on every launch/close so an async launch can tell it was superseded.
 let launchId = 0;
 
-function getRomDownload(url: string): RomDownload {
-  if (romDownload && romDownload.url === url) return romDownload;
-  cancelRomDownload();
-
-  const dl = { url, controller: new AbortController(), loaded: 0, total: 0, done: false, onProgress: null } as RomDownload;
-  dl.promise = fetchWithProgress(
-    url,
-    (loaded, total) => {
-      dl.loaded = loaded;
-      dl.total = total;
-      dl.onProgress?.(loaded, total);
-    },
-    dl.controller.signal
-  );
-  dl.promise.then(
-    () => {
-      dl.done = true;
-    },
-    () => {
-      // A failed or aborted download must not be reused by the next launch.
-      if (romDownload === dl) romDownload = null;
-    }
-  );
-  romDownload = dl;
-  return dl;
-}
-
 function cancelRomDownload() {
-  if (!romDownload) return;
-  romDownload.controller.abort();
-  romDownload = null;
+  romAbort?.abort();
+  romAbort = null;
 }
 
 // Neo Geo romsets are handed to EmulatorJS by path (see launchGame), so they
-// never go through the ROM download manager.
+// are never downloaded here.
 function isArcadeRom(system: SystemId, url: string): boolean {
   return system === 'neogeo' || url.toLowerCase().endsWith('.zip');
-}
-
-function isManagedRom(system: SystemId, url: string): boolean {
-  return url.startsWith('games/') && !isArcadeRom(system, url);
 }
 
 // Skip speculative downloads for users who asked to save data or are on 2G.
@@ -321,14 +206,8 @@ async function gunzipIfNeeded(buffer: ArrayBuffer): Promise<ArrayBuffer> {
 // --- EmulatorJS file prefetch ---------------------------------------------
 // Warms the browser HTTP cache with the files player.html's EmulatorJS will
 // request, so they are ready while the ROM downloads. Must stay in sync with
-// EJS_pathtodata and the EJS core names used in public/player.html.
+// EJS_pathtodata in public/player.html.
 const EJS_DATA_URL = 'https://cdn.emulatorjs.org/stable/data/';
-const EJS_CORE_NAMES: Record<SystemId, string> = {
-  n64: 'mupen64plus_next',
-  snes: 'snes9x',
-  gba: 'mgba',
-  neogeo: 'fbneo',
-};
 const prefetchedUrls = new Set<string>();
 let webgl2Supported: boolean | null = null;
 
@@ -342,7 +221,7 @@ function prefetchUrl(url: string, crossOrigin: boolean) {
   document.head.appendChild(link);
 }
 
-function prefetchEmulatorFiles(system: SystemId) {
+function prefetchEmulatorFiles() {
   if (!canPrefetch()) return;
   // loader.js adds these as plain <script>/<link> tags (no CORS mode).
   prefetchUrl(`${EJS_DATA_URL}emulator.min.js`, false);
@@ -350,7 +229,7 @@ function prefetchEmulatorFiles(system: SystemId) {
 
   // EmulatorJS falls back to "-legacy" cores without WebGL2.
   webgl2Supported ??= !!document.createElement('canvas').getContext('webgl2');
-  const core = EJS_CORE_NAMES[system];
+  const core = system.ejsCoreName;
   const variant = webgl2Supported ? '' : '-legacy';
   prefetchUrl(`${EJS_DATA_URL}cores/reports/${core}.json`, true);
   prefetchUrl(`${EJS_DATA_URL}cores/${core}${variant}-wasm.data`, true);
@@ -377,7 +256,7 @@ function deobfuscateROM(buffer: ArrayBuffer): Uint8Array {
   return decrypted;
 }
 
-// 5. Launch Emulator Player
+// Launch Emulator Player
 async function launchGame(gameUrl: string, gameTitle: string) {
   const modal = document.getElementById('emulator-modal');
   const iframe = document.getElementById('emulator-iframe') as HTMLIFrameElement;
@@ -394,14 +273,14 @@ async function launchGame(gameUrl: string, gameTitle: string) {
 
   const thisLaunch = ++launchId;
   titleSpan.textContent = gameTitle;
-  const core = currentSystem;
+  const core = system.id;
 
   modal.style.display = 'flex';
   document.body.style.overflow = 'hidden';
   document.body.classList.add('emulator-open');
 
   // Start fetching the EmulatorJS core alongside the ROM download.
-  prefetchEmulatorFiles(core);
+  prefetchEmulatorFiles();
 
   let finalGameUrl = gameUrl;
 
@@ -420,7 +299,9 @@ async function launchGame(gameUrl: string, gameTitle: string) {
       loader.style.display = 'flex';
     }
 
-    const download = getRomDownload(gameUrl);
+    cancelRomDownload();
+    const controller = new AbortController();
+    romAbort = controller;
     const showProgress = (loaded: number, total: number) => {
       if (!progressText) return;
       const loadedMB = (loaded / (1024 * 1024)).toFixed(1);
@@ -434,12 +315,10 @@ async function launchGame(gameUrl: string, gameTitle: string) {
         progressText.textContent = `Downloading ROM... ${loadedMB}MB`;
       }
     };
-    download.onProgress = showProgress;
-    showProgress(download.loaded, download.total);
+    showProgress(0, 0);
 
     try {
-      const buffer = await download.promise;
-      download.onProgress = null;
+      const buffer = await fetchWithProgress(gameUrl, showProgress, controller.signal);
 
       if (progressText) {
         progressText.textContent = 'Unpacking game files...';
@@ -479,12 +358,7 @@ async function launchGame(gameUrl: string, gameTitle: string) {
 function closeEmulator() {
   launchId++;
 
-  // Stop an unfinished download; a finished one stays in memory for a quick reopen.
-  if (romDownload && !romDownload.done) {
-    cancelRomDownload();
-  } else if (romDownload) {
-    romDownload.onProgress = null;
-  }
+  cancelRomDownload();
 
   const modal = document.getElementById('emulator-modal');
   const iframe = document.getElementById('emulator-iframe') as HTMLIFrameElement;
@@ -535,56 +409,19 @@ function closeSetupModal() {
   if (modal) modal.style.display = 'none';
 }
 
-// 6. Event Binding
+// Event Binding
 function setupEventListeners() {
-  // System selector buttons interaction
-  const n64Btn = document.getElementById('system-btn-n64');
-  const snesBtn = document.getElementById('system-btn-snes');
-  const gbaBtn = document.getElementById('system-btn-gba');
-  const neogeoBtn = document.getElementById('system-btn-neogeo');
-
-  const systemButtons: Record<SystemId, HTMLElement | null> = {
-    n64: n64Btn,
-    snes: snesBtn,
-    gba: gbaBtn,
-    neogeo: neogeoBtn,
+  const goToPage = (page: number) => {
+    currentPage = page;
+    renderGamesPage();
   };
+  document.getElementById('prev-page')?.addEventListener('click', () => goToPage(currentPage - 1));
+  document.getElementById('next-page')?.addEventListener('click', () => goToPage(currentPage + 1));
 
-  const systemAccent: Record<SystemId, string> = {
-    n64: 'var(--color-gold)',
-    snes: 'var(--color-blue)',
-    gba: 'var(--color-green)',
-    neogeo: 'var(--color-red)',
-  };
-
-  const selectSystem = (system: SystemId) => {
-    currentSystem = system;
-
-    // Update active class on buttons
-    (Object.keys(systemButtons) as SystemId[]).forEach((key) => {
-      systemButtons[key]?.classList.toggle('active', key === system);
-    });
-
-    // Update library subtitle border color to match the selected system
-    const headerTitle = document.getElementById('library-title');
-    if (headerTitle) {
-      headerTitle.style.borderLeftColor = systemAccent[system];
-    }
-
-    updateControlsGuide();
-    renderGamesGrid((document.getElementById('search-input') as HTMLInputElement | null)?.value);
-    prefetchEmulatorFiles(system);
-  };
-
-  n64Btn?.addEventListener('click', () => selectSystem('n64'));
-  snesBtn?.addEventListener('click', () => selectSystem('snes'));
-  gbaBtn?.addEventListener('click', () => selectSystem('gba'));
-  neogeoBtn?.addEventListener('click', () => selectSystem('neogeo'));
-
-  // Search input
+  // A new search always starts on its first page
   document.getElementById('search-input')?.addEventListener('input', (e) => {
-    const val = (e.target as HTMLInputElement).value;
-    renderGamesGrid(val);
+    searchText = (e.target as HTMLInputElement).value;
+    goToPage(1);
   });
 
   // Close emulator

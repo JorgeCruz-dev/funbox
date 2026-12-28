@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Nintendo - Funbox</title>
+  <!-- include: head -->
+</head>
+<body data-system="snes">
+  <!-- include: background -->
+  <div class="app-container">
+    <!-- include: header -->
+    <main class="dashboard-grid">
+      <section class="side-panel">
+        <div class="glass-card panel-card system-card">
+          <div class="card-header">
+            <i class="fa-solid fa-gamepad header-icon"></i>
+            <h2>Select System</h2>
+          </div>
+          <div class="card-body">
+            <!-- include: system-nav -->
+          </div>
+        </div>
+
+        <div class="glass-card panel-card controls-card">
+          <div class="card-header">
+            <i class="fa-solid fa-keyboard header-icon"></i>
+            <h2>SNES Controller Map</h2>
+          </div>
+          <div class="card-body">
+            <div class="control-grid">
+              <div class="control-row"><span>D-Pad</span><kbd><i class="fa-solid fa-arrows-up-down-left-right"></i> Arrows</kbd></div>
+              <div class="control-row"><span>Start Button</span><kbd>Enter</kbd></div>
+              <div class="control-row"><span>Select Button</span><kbd>Shift</kbd></div>
+              <div class="control-row"><span>Button A</span><kbd>X</kbd></div>
+              <div class="control-row"><span>Button B</span><kbd>Z</kbd></div>
+              <div class="control-row"><span>Button X</span><kbd>S</kbd></div>
+              <div class="control-row"><span>Button Y</span><kbd>A</kbd></div>
+              <div class="control-row"><span>L / R Shoulder</span><kbd>Q / E</kbd></div>
+            </div>
+            <p class="controllers-tip"><i class="fa-solid fa-circle-info"></i> Plug in any standard USB/Bluetooth controller (PS5, Xbox, Switch) and it will map automatically!</p>
+    
+          </div>
+        </div>
+      </section>
+
+      <!-- include: library -->
+    </main>
+    <!-- include: footer -->
+  </div>
+  <!-- include: player -->
+  <script type="module" src="/src/pages/snes.ts"></script>
+</body>
+</html>
